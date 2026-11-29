@@ -46,6 +46,30 @@
       "unit": "%",
       "group": "Charge limit",
       "description": "Must stay below Stop charging at. A higher value moves the other one up."
+    },
+    {
+      "key": "switchPath",
+      "type": "string",
+      "title": "Charging switch",
+      "default": "",
+      "group": "Charging switch",
+      "description": "Empty picks a known switch. Otherwise the full path of the kernel file that turns charging on and off, under /sys/ or /proc/."
+    },
+    {
+      "key": "chargeValue",
+      "type": "string",
+      "title": "Value that charges",
+      "default": "",
+      "group": "Charging switch",
+      "description": "Written to the switch to let the battery charge, such as 1 or 0 0."
+    },
+    {
+      "key": "stopValue",
+      "type": "string",
+      "title": "Value that stops charging",
+      "default": "",
+      "group": "Charging switch",
+      "description": "Written to the switch to stop charging, such as 0 or 0 1."
     }
   ],
   "groups": [
@@ -55,6 +79,13 @@
       "readings": [
         "text_sensor.status",
         "binary_sensor.paused"
+      ]
+    },
+    {
+      "title": "Charging switch",
+      "readingsTitle": "In use",
+      "readings": [
+        "text_sensor.switch"
       ]
     }
   ]

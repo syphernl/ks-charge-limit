@@ -42,7 +42,9 @@ Turning **Limit charging** off writes the "charge" value once and then leaves th
 
 When a switch exists but refuses the write, the plugin tries the next one in the list.
 
-**Turn the limit off before you disable or remove the plugin.** Kiosk Satellite revokes a plugin's access before it stops it, so the plugin cannot release the switch on its way out. If charging was stopped at that moment, it stays stopped until something writes the switch again or the device reboots. The same holds while Kiosk Satellite itself is not running. A low battery alert in Home Assistant catches both.
+When the plugin stops (turned off, removed or updated) while charging is paused, it writes the "charge" value on its way out. This needs Kiosk Satellite 2026.11.16 or newer, which keeps Shizuku open while a plugin stops. **On older versions turn the limit off before you disable or remove the plugin**: the plugin's access is revoked first, and charging stays stopped until something writes the switch again or the device reboots. The same holds while Kiosk Satellite itself is not running, on any version. A low battery alert in Home Assistant catches it.
+
+Changing the charging switch in the settings while charging is paused writes "charge" to the old switch first. If the old switch refuses, every status ends with "Could not let go of" and the file until the plugin restarts, since charging may still be off there. The same happens when a paused switch stops accepting writes.
 
 ## Home Assistant
 
@@ -55,6 +57,7 @@ With ESPHome and native entities enabled in Kiosk Satellite, the plugin adds:
 | `select.<kiosk>_charge_limit_resume_charging_at` | Lower level, 20% to 95% in steps of 5 |
 | `binary_sensor.<kiosk>_charge_limit_charging_paused` | On while the plugin holds charging off |
 | `sensor.<kiosk>_charge_limit_status` | A short status, such as `Paused at 85%, resumes at 50%` |
+| `sensor.<kiosk>_charge_limit_charging_switch` | The switch file in use |
 
 A change from Home Assistant is saved in the plugin settings, so it survives a restart.
 
@@ -70,8 +73,15 @@ The plugin uses the first of these files that exists:
 | `battery/battery_charging_enabled` | 1 | 0 | |
 | `battery/input_suspend` | 0 | 1 | |
 | `battery/store_mode` | 0 | 1 | |
+| `/proc/mtk_battery_cmd/current_cmd` | `0 0` | `0 1` | MediaTek K101 (MT6580), Android 8.1 |
 
-All paths are under `/sys/class/power_supply/`. The first two are tested; the others come from common charge limiter apps. Without any of them the plugin page reports that the device has no known charging switch.
+Relative paths are under `/sys/class/power_supply/`. The plugin only checks that a file exists and writes to it, never reads it: on the K101 a read of `current_cmd` stops charging. The Fire, Lenovo and K101 rows are tested with the plugin. The others come from common charge limiter apps. Without any of them the plugin page reports that the device has no known charging switch.
+
+### Your own switch
+
+If your device has a switch that is not in the list, enter it under **Charging switch** on the plugin page: the full path, the value that charges and the value that stops charging. Values may hold spaces, such as `0 1`. The plugin then uses only that file and skips the list. The path must be under `/sys/` or `/proc/`, since the plugin writes it as root, and not in a process folder such as `/proc/self/` or `/proc/1/`, whose links lead to ordinary files. Clear the path to go back to the list. **In use** on the plugin page shows which file the plugin writes.
+
+Test a switch by hand before you rely on it: write the stop value as root, check that the battery level stops rising with the screen off, then write the charge value.
 
 ## Where data goes
 
