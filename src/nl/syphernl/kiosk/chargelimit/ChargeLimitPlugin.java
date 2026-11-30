@@ -30,6 +30,8 @@ public final class ChargeLimitPlugin implements KioskPlugin {
         {BATTERY + "/battery_charging_enabled", "1", "0"},
         {BATTERY + "/input_suspend", "0", "1"},
         {BATTERY + "/store_mode", "0", "1"},
+        {"/sys/devices/platform/charger/current_cmd", "0 0", "0 1"},
+        {BATTERY + "/disable", "0", "1"},
     };
     static final String SH = "/system/bin/sh";
     static final String DETECT = "for f in \"$@\"; do [ -e \"$f\" ] && { echo \"$f\"; exit 0; }; done; exit 1";
