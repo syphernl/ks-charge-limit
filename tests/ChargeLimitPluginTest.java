@@ -76,6 +76,7 @@ public final class ChargeLimitPluginTest {
 
     public static void main(String[] args) throws Exception {
         tickScriptStopsAndResumes();
+        raspiteValuesAndTick();
         detectScriptPicksTheFirstFile();
         firstTickPausesInBetween();
         pausesAtTheLimit();
@@ -128,6 +129,30 @@ public final class ChargeLimitPluginTest {
         tick(dir, 90, "limit");
         check(tick(dir, 90, "charge").equals("90 charging Cmd discharging"), "charge always charges");
         check(switchValue(dir).equals("1"), "charge mode wrote " + switchValue(dir));
+    }
+
+    static void raspiteValuesAndTick() throws Exception {
+        String[] control = ChargeLimitPlugin.control(ChargeLimitPlugin.RASPITE_CONTROL);
+        check(control != null && control[1].equals("0 0") && control[2].equals("0 1"), "raspite control values");
+        Host host = new Host();
+        ChargeLimitPlugin plugin = new ChargeLimitPlugin(false);
+        plugin.start(host, settings(true, 85, 50));
+        plugin.tick();
+        check(host.last()[4].equals(ChargeLimitPlugin.RASPITE_CONTROL), "raspite should be probed first");
+        host.answer(0, ChargeLimitPlugin.RASPITE_CONTROL + "\n");
+        plugin.tick();
+        check(host.last()[5].equals(ChargeLimitPlugin.RASPITE_CONTROL), "wrong control");
+        check(host.last()[6].equals("0 0") && host.last()[7].equals("0 1"), "wrong command values");
+        File dir = Files.createTempDirectory("raspite-battery").toFile();
+        File target = new File(dir, "switch");
+        Files.write(new File(dir, "status").toPath(), "Not charging\n".getBytes(StandardCharsets.UTF_8));
+        for (int level : new int[]{85, 50}) {
+            Files.write(new File(dir, "capacity").toPath(), (level + "\n").getBytes(StandardCharsets.UTF_8));
+            Process process = new ProcessBuilder("/bin/sh", "-c", ChargeLimitPlugin.TICK, "sh", dir.getPath(),
+                target.getPath(), control[1], control[2], "limit", "85", "50").start();
+            check(process.waitFor() == 0, "raspite tick failed");
+            check(switchValue(dir).equals(level == 85 ? "0 1" : "0 0"), "raspite wrote " + switchValue(dir));
+        }
     }
 
     static void detectScriptPicksTheFirstFile() throws Exception {
