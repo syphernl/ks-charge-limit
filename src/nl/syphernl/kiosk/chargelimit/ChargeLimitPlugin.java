@@ -22,8 +22,10 @@ import me.jxl.kiosk.plugins.PluginHost;
  */
 public final class ChargeLimitPlugin implements KioskPlugin {
     static final String BATTERY = "/sys/class/power_supply/battery";
+    static final String RASPITE_CONTROL = "/proc/mtk_battery_cmd/current_cmd";
     /** Known switches: the file, the value that lets the battery charge and the value that stops it. */
     static final String[][] CONTROLS = {
+        {RASPITE_CONTROL, "0 0", "0 1"}, // Fire HD 8 Plus (2022), raspite
         {BATTERY + "/device/Charging_Enable", "1", "0"}, // Amazon Fire HD 8 (karnak)
         {BATTERY + "/charging_enable", "1", "0"}, // Lenovo Tab M10 FHD Plus (TB-X606F)
         {BATTERY + "/charging_enabled", "1", "0"},
@@ -32,7 +34,10 @@ public final class ChargeLimitPlugin implements KioskPlugin {
         {BATTERY + "/store_mode", "0", "1"},
     };
     static final String SH = "/system/bin/sh";
-    static final String DETECT = "for f in \"$@\"; do [ -e \"$f\" ] && { echo \"$f\"; exit 0; }; done; exit 1";
+    // The proc command has device-specific semantics; never probe it on other devices.
+    static final String DETECT = "for f in \"$@\"; do "
+        + "if [ \"$f\" = /proc/mtk_battery_cmd/current_cmd ] && [ \"$(getprop ro.product.device)\" != raspite ]; then continue; fi; "
+        + "[ -e \"$f\" ] && { echo \"$f\"; exit 0; }; done; exit 1";
     /**
      * Arguments: battery folder, switch file, on value, off value, mode, stop level, resume level. Mode "charge"
      * turns charging on. "limit" turns it on at or below the resume level and off at or above the stop level.
