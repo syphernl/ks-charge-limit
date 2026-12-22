@@ -60,10 +60,11 @@ A change from Home Assistant is saved in the plugin settings, so it survives a r
 
 ## Supported devices
 
-The plugin uses the first of these files that exists:
+The plugin uses the first applicable file that exists. The raspite-only proc command is tried first on that device; the existing sysfs order remains unchanged for other devices:
 
 | File | Charge | Stop | Seen on |
 | --- | --- | --- | --- |
+| `/proc/mtk_battery_cmd/current_cmd` | `0 0` | `0 1` | Amazon Fire HD 8 Plus 2022 (raspite), LineageOS 24.0: ADB commands tested; plugin test pending |
 | `battery/device/Charging_Enable` | 1 | 0 | Amazon Fire HD 8 (karnak), LineageOS 20 |
 | `battery/charging_enable` | 1 | 0 | Lenovo Tab M10 FHD Plus (TB-X606F), LineageOS 21 GSI |
 | `battery/charging_enabled` | 1 | 0 | |
@@ -71,7 +72,9 @@ The plugin uses the first of these files that exists:
 | `battery/input_suspend` | 0 | 1 | |
 | `battery/store_mode` | 0 | 1 | |
 
-All paths are under `/sys/class/power_supply/`. The first two are tested; the others come from common charge limiter apps. Without any of them the plugin page reports that the device has no known charging switch.
+The `battery/...` paths are under `/sys/class/power_supply/`. The first two sysfs entries are tested; the remaining sysfs entries come from common charge limiter apps. Without a usable switch the plugin page reports that the device has no known charging switch.
+
+**Avoid competing charge controls.** Disable LineageOS charging limits, adaptive charging and other charge-limiting apps or scripts while using this plugin. Another controller may change the kernel state independently, so the plugin's requested state and Home Assistant's paused indication may not reflect the physical charging state. Check Android battery status and charging current during testing. The proc interface was tested manually on raspite; the plugin itself still needs an on-device test.
 
 ## Where data goes
 
